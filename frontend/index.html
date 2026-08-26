@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThinkFirst</title>
+  <style>
+    /* ── Reset & base ──────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #190019;
+      --surface:   #2B124C;
+      --surface2:  #522B5B;
+      --border:    #522B5B;
+      --purple:    #854F6C;
+      --purple-lt: #DFB6B2;
+      --teal:      #854F6C;
+      --teal-lt:   #DFB6B2;
+      --text:      #FBE4DB;
+      --muted:     #DFB6B2;
+      --danger:    #EF4444;
+      --warn:      #F59E0B;
+      --ok:        #22C55E;
+      --radius:    10px;
+      --font:      system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    /* ── Layout ────────────────────────────────────────────────────────── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────── */
+    header {
+      padding: 18px 28px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+    }
+    header h1 {
+      font-size: 1.9rem;
+      font-weight: 800;
+      background: linear-gradient(120deg, var(--purple-lt), var(--teal-lt));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+    header p {
+      color: var(--muted);
+      font-size: 0.85rem;
+      letter-spacing: 0.3px;
+    }
+
+    /* ── Main content ───────────────────────────────────────────────────── */
+    #main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── Chat column ─────────────────────────────────────────────────────── */
+    #chat-col {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+      padding: 0 28px 20px;
+    }
+
+    /* ── Start form ──────────────────────────────────────────────────────── */
+    #start-form {
+      padding: 28px 0 20px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    input[type="text"], select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      padding: 9px 14px;
+      font-size: 0.95rem;
+      font-family: var(--font);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"] { width: 320px; }
+    input[type="text"]:focus, select:focus {
+      border-color: var(--purple);
+    }
+    select option { background: var(--surface2); }
+
+    button {
+      padding: 9px 22px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 0.95rem;
+      font-family: var(--font);
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #btn-start {
+      background: var(--purple);
+      color: #fff;
+      align-self: flex-end;
+    }
+    #btn-start:hover:not(:disabled) { background: var(--purple-lt); }
+
+    /* ── Messages ────────────────────────────────────────────────────────── */
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 4px 0 16px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+    #messages::-webkit-scrollbar { width: 6px; }
+    #messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .bubble-wrap {
+      display: flex;
+      flex-direction: column;
+      max-width: 76%;
+    }
+    .bubble-wrap.agent { align-self: flex-start; }
+    .bubble-wrap.learner { align-self: flex-end; }
+
+    .bubble-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+    .bubble-wrap.agent .bubble-label { color: var(--purple-lt); }
+    .bubble-wrap.learner .bubble-label { color: var(--teal-lt); text-align: right; }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      line-height: 1.6;
+      font-size: 0.96rem;
+    }
+    .bubble-wrap.agent .bubble {
+      background: #2B124C;
+      border: 1px solid #854F6C;
+      color: #FBE4DB;
+      border-radius: var(--radius) var(--radius) var(--radius) 2px;
+    }
+    .bubble-wrap.learner .bubble {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius) var(--radius) 2px var(--radius);
+    }
+
+    /* ── Spinner ─────────────────────────────────────────────────────────── */
+    #spinner {
+      display: none;
+      align-self: flex-start;
+      padding: 12px 16px;
+      background: #2B124C;
+      border: 1px solid #854F6C;
+      border-radius: var(--radius) var(--radius) var(--radius) 2px;
+      gap: 6px;
+    }
+    #spinner.visible { display: flex; align-items: center; }
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--purple-lt);
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%,80%,100% { transform: scale(0.6); opacity: 0.5; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* ── End screen ──────────────────────────────────────────────────────── */
+    #end-screen {
+      display: none;
+      background: linear-gradient(135deg, #2B124C 0%, #190019 100%);
+      border: 1px solid var(--purple);
+      border-radius: 14px;
+      padding: 28px 32px;
+      margin: 12px 0;
+      animation: fadeIn 0.6s ease;
+    }
+    #end-screen.visible { display: block; }
+    #end-screen h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--teal-lt);
+      margin-bottom: 10px;
+    }
+    #end-message { color: var(--text); margin-bottom: 24px; line-height: 1.7; }
+
+    .nec-block {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .nec-number {
+      font-size: 4rem;
+      font-weight: 900;
+      line-height: 1;
+      background: linear-gradient(120deg, var(--purple-lt), var(--teal-lt));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .nec-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .nec-breakdown {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .nec-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 16px;
+      min-width: 130px;
+    }
+    .nec-card-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .nec-card-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--teal-lt);
+    }
+
+    /* ── Input bar ────────────────────────────────────────────────────────── */
+    #input-bar {
+      display: flex;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    #learner-input {
+      flex: 1;
+      padding: 11px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 0.97rem;
+      font-family: var(--font);
+      outline: none;
+      resize: none;
+      height: 46px;
+      transition: border-color 0.2s, height 0.15s;
+    }
+    #learner-input:focus { border-color: var(--purple); }
+    #btn-submit {
+      background: var(--teal);
+      color: #fff;
+      padding: 11px 26px;
+      height: 46px;
+    }
+    #btn-submit:hover:not(:disabled) { background: var(--teal-lt); }
+
+    /* ── Sidebar ─────────────────────────────────────────────────────────── */
+    #sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      border-left: 1px solid var(--border);
+      padding: 28px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      overflow-y: auto;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .panel-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .panel-value {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .panel-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Progress bar */
+    .bar-track {
+      height: 7px;
+      background: var(--surface2);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--purple), var(--teal));
+      border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+
+    /* Dot indicators */
+    .dots {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .dot-item {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      transition: background 0.3s, border-color 0.3s;
+    }
+    .dot-item.active { background: var(--purple-lt); border-color: var(--purple-lt); }
+    .dot-item.active.teal { background: var(--teal-lt); border-color: var(--teal-lt); }
+
+    /* Cognitive load badge */
+    .load-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-top: 8px;
+    }
+    .load-low    { background: #2B124C; color: #DFB6B2; }
+    .load-medium { background: #522B5B; color: #FBE4DB; }
+    .load-high   { background: #854F6C; color: #FBE4DB; }
+
+    /* Action badge */
+    .action-badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 11px;
+      background: #2B124C;
+      border: 1px solid var(--purple);
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--purple-lt);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Responsive ─────────────────────────────────────────────────────── */
+    @media (max-width: 720px) {
+      #sidebar { display: none; }
+      input[type="text"] { width: 100%; }
+      #start-form { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- Header -->
+  <header>
+    <h1>ThinkFirst</h1>
+    <p>Learn by thinking, not by reading</p>
+  </header>
+
+  <div id="main">
+    <!-- Chat column -->
+    <section id="chat-col">
+
+      <!-- Start form -->
+      <form id="start-form" autocomplete="off">
+        <div class="field">
+          <label for="topic-input">Topic</label>
+          <input id="topic-input" type="text" placeholder="e.g. machine learning, recursion…" required />
+        </div>
+        <div class="field">
+          <label for="familiarity-select">Familiarity</label>
+          <select id="familiarity-select">
+            <option value="low">Low – new to this</option>
+            <option value="medium" selected>Medium – some exposure</option>
+            <option value="high">High – know the basics</option>
+          </select>
+        </div>
+        <button type="submit" id="btn-start">Start Session</button>
+      </form>
+
+      <!-- Conversation -->
+      <div id="messages">
+        <div id="spinner">
+          <div class="dot"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
+        </div>
+      </div>
+
+      <!-- End screen -->
+      <div id="end-screen">
+        <h2>Session Complete</h2>
+        <p id="end-message"></p>
+        <div class="nec-block">
+          <div>
+            <div class="nec-number" id="nec-score">—</div>
+            <div class="nec-label">Neural Engagement Score / 100</div>
+          </div>
+        </div>
+        <div class="nec-breakdown">
+          <div class="nec-card">
+            <div class="nec-card-label">Learning Gain</div>
+            <div class="nec-card-value" id="nec-gain">—</div>
+          </div>
+          <div class="nec-card">
+            <div class="nec-card-label">Hint Rate</div>
+            <div class="nec-card-value" id="nec-hint">—</div>
+          </div>
+          <div class="nec-card">
+            <div class="nec-card-label">Retention</div>
+            <div class="nec-card-value" id="nec-retention">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input bar -->
+      <div id="input-bar">
+        <textarea
+          id="learner-input"
+          placeholder="Type your answer…"
+          disabled
+          rows="1"
+        ></textarea>
+        <button id="btn-submit" disabled>Send</button>
+      </div>
+    </section>
+
+    <!-- Sidebar -->
+    <aside id="sidebar">
+      <div class="panel">
+        <div class="panel-title">Current Concept</div>
+        <div class="panel-value" id="sb-concept">—</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Progress</div>
+        <div class="panel-value" id="sb-turn">Turn — of —</div>
+        <div class="bar-track">
+          <div class="bar-fill" id="sb-turn-bar" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Mastery</div>
+        <div class="panel-value" id="sb-mastery">0%</div>
+        <div class="bar-track">
+          <div class="bar-fill" id="sb-mastery-bar" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Difficulty</div>
+        <div class="panel-sub">Level 1 – 5</div>
+        <div class="dots" id="sb-difficulty">
+          <div class="dot-item"></div>
+          <div class="dot-item"></div>
+          <div class="dot-item"></div>
+          <div class="dot-item"></div>
+          <div class="dot-item"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Scaffold</div>
+        <div class="panel-sub">Level 1 – 5</div>
+        <div class="dots" id="sb-scaffold">
+          <div class="dot-item"></div>
+          <div class="dot-item"></div>
+          <div class="dot-item"></div>
+          <div class="dot-item"></div>
+          <div class="dot-item"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Cognitive Load</div>
+        <div id="sb-load"><span class="load-badge load-medium">Medium</span></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Next Action</div>
+        <div id="sb-action"><span class="action-badge">—</span></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  /* ── State ─────────────────────────────────────────────────────────────── */
+  const API = 'http://localhost:8000';
+  let sessionId = null;
+  let maxTurns = 10;
+
+  /* ── DOM refs ───────────────────────────────────────────────────────────── */
+  const startForm      = document.getElementById('start-form');
+  const topicInput     = document.getElementById('topic-input');
+  const familiarityEl  = document.getElementById('familiarity-select');
+  const btnStart       = document.getElementById('btn-start');
+  const messagesEl     = document.getElementById('messages');
+  const spinner        = document.getElementById('spinner');
+  const endScreen      = document.getElementById('end-screen');
+  const endMessage     = document.getElementById('end-message');
+  const necScore       = document.getElementById('nec-score');
+  const necGain        = document.getElementById('nec-gain');
+  const necHint        = document.getElementById('nec-hint');
+  const necRetention   = document.getElementById('nec-retention');
+  const learnerInput   = document.getElementById('learner-input');
+  const btnSubmit      = document.getElementById('btn-submit');
+  const sbConcept      = document.getElementById('sb-concept');
+  const sbTurn         = document.getElementById('sb-turn');
+  const sbTurnBar      = document.getElementById('sb-turn-bar');
+  const sbMastery      = document.getElementById('sb-mastery');
+  const sbMasteryBar   = document.getElementById('sb-mastery-bar');
+  const sbDifficulty   = document.getElementById('sb-difficulty');
+  const sbScaffold     = document.getElementById('sb-scaffold');
+  const sbLoad         = document.getElementById('sb-load');
+  const sbAction       = document.getElementById('sb-action');
+
+  /* ── Helpers ────────────────────────────────────────────────────────────── */
+  function showSpinner() {
+    messagesEl.appendChild(spinner);
+    spinner.classList.add('visible');
+    spinner.scrollIntoView({ behavior: 'smooth' });
+  }
+  function hideSpinner() {
+    spinner.classList.remove('visible');
+  }
+
+  function addBubble(role, text) {
+    const wrap = document.createElement('div');
+    wrap.className = `bubble-wrap ${role}`;
+
+    const label = document.createElement('div');
+    label.className = 'bubble-label';
+    label.textContent = role === 'agent' ? 'ThinkFirst' : 'You';
+    wrap.appendChild(label);
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text;
+    wrap.appendChild(bubble);
+
+    // Insert before spinner
+    messagesEl.insertBefore(wrap, spinner);
+    bubble.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function setDots(containerEl, level, colorClass) {
+    const dots = containerEl.querySelectorAll('.dot-item');
+    dots.forEach((d, i) => {
+      d.classList.remove('active', 'teal');
+      if (i < level) {
+        d.classList.add('active');
+        if (colorClass) d.classList.add(colorClass);
+      }
+    });
+  }
+
+  function updateSidebar(data) {
+    if (data.current_concept) sbConcept.textContent = data.current_concept;
+    if (data.turn !== undefined) {
+      sbTurn.textContent = `Turn ${data.turn} of ${maxTurns}`;
+      sbTurnBar.style.width = `${Math.min((data.turn / maxTurns) * 100, 100)}%`;
+    }
+    if (data.mastery_estimate !== undefined) {
+      const pct = Math.round(data.mastery_estimate * 100);
+      sbMastery.textContent = `${pct}%`;
+      sbMasteryBar.style.width = `${pct}%`;
+    }
+    if (data.difficulty_level !== undefined) {
+      setDots(sbDifficulty, data.difficulty_level, null);
+    }
+    if (data.scaffold_level !== undefined) {
+      setDots(sbScaffold, data.scaffold_level, 'teal');
+    }
+    if (data.cognitive_load_estimate || data.next_action) {
+      // cognitive load (may come from state endpoint)
+    }
+    if (data.next_action) {
+      sbAction.innerHTML = `<span class="action-badge">${data.next_action.replace(/_/g,' ')}</span>`;
+    }
+  }
+
+  async function fetchStateAndUpdateLoad(sid) {
+    try {
+      const r = await fetch(`${API}/session/${sid}/state`);
+      if (!r.ok) return;
+      const s = await r.json();
+      const load = s.cognitive_load_estimate || 'medium';
+      sbLoad.innerHTML = `<span class="load-badge load-${load}">${load.charAt(0).toUpperCase()+load.slice(1)}</span>`;
+    } catch (_) {}
+  }
+
+  /* ── Session start ──────────────────────────────────────────────────────── */
+  startForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const topic = topicInput.value.trim();
+    const familiarity = familiarityEl.value;
+    if (!topic) return;
+
+    btnStart.disabled = true;
+    btnStart.textContent = 'Starting…';
+    showSpinner();
+
+    try {
+      const res = await fetch(`${API}/session/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic, baseline_familiarity: familiarity }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      sessionId = data.session_id;
+      hideSpinner();
+
+      // Lock the form
+      topicInput.disabled = true;
+      familiarityEl.disabled = true;
+      btnStart.textContent = 'Session Active';
+
+      addBubble('agent', data.prompt);
+      updateSidebar({ turn: data.turn });
+
+      // Enable input
+      learnerInput.disabled = false;
+      btnSubmit.disabled = false;
+      learnerInput.focus();
+
+      await fetchStateAndUpdateLoad(sessionId);
+    } catch (err) {
+      hideSpinner();
+      btnStart.disabled = false;
+      btnStart.textContent = 'Start Session';
+      addBubble('agent', `⚠ Could not start session: ${err.message}`);
+    }
+  });
+
+  /* ── Learner response ───────────────────────────────────────────────────── */
+  async function submitResponse() {
+    const text = learnerInput.value.trim();
+    if (!text || !sessionId) return;
+
+    learnerInput.value = '';
+    learnerInput.style.height = '46px';
+    learnerInput.disabled = true;
+    btnSubmit.disabled = true;
+
+    addBubble('learner', text);
+    showSpinner();
+
+    try {
+      const res = await fetch(`${API}/session/respond`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sessionId, response: text }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      hideSpinner();
+      updateSidebar(data);
+      await fetchStateAndUpdateLoad(sessionId);
+
+      if (data.session_over) {
+        // Show end screen
+        endScreen.classList.add('visible');
+        endMessage.textContent = data.end_message || '';
+        if (data.nec !== null && data.nec !== undefined) {
+          // Fetch full NEC breakdown
+          try {
+            const nr = await fetch(`${API}/session/${sessionId}/nec`);
+            const nd = await nr.json();
+            necScore.textContent = nd.nec ?? data.nec;
+            necGain.textContent = (nd.learning_gain !== undefined)
+              ? Math.round(nd.learning_gain * 100) + '%' : '—';
+            necHint.textContent = (nd.hint_rate !== undefined)
+              ? Math.round(nd.hint_rate * 100) + '%' : '—';
+            necRetention.textContent = (nd.retention !== undefined)
+              ? Math.round(nd.retention * 100) + '%' : '—';
+          } catch (_) {
+            necScore.textContent = data.nec;
+          }
+        }
+        learnerInput.disabled = true;
+        btnSubmit.disabled = true;
+        learnerInput.placeholder = 'Session complete.';
+      } else {
+        addBubble('agent', data.prompt || '…');
+        learnerInput.disabled = false;
+        btnSubmit.disabled = false;
+        learnerInput.focus();
+      }
+    } catch (err) {
+      hideSpinner();
+      addBubble('agent', `⚠ Error: ${err.message}. Please try again.`);
+      learnerInput.disabled = false;
+      btnSubmit.disabled = false;
+    }
+  }
+
+  btnSubmit.addEventListener('click', submitResponse);
+  learnerInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitResponse();
+    }
+  });
+
+  // Auto-grow textarea
+  learnerInput.addEventListener('input', () => {
+    learnerInput.style.height = 'auto';
+    learnerInput.style.height = Math.min(learnerInput.scrollHeight, 120) + 'px';
+  });
+</script>
+</body>
+</html>

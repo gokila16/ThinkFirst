@@ -1,0 +1,6 @@
+ibm-watsonx-orchestrate
+fastapi
+uvicorn
+python-dotenv
+requests
+uuid
