@@ -70,6 +70,4 @@ The frontend only talks to a handful of endpoints, in case you want to hit them 
 
 ## Notes / rough edges
 
-- No database — this is fine for a single-user demo, not fine for anything with concurrent sessions
-- The debug routes are open, don't deploy this publicly as-is
-- Fallback LLM logic in `main.py` is a bit tangled (candidate endpoints, region inference from the Orchestrate URL) — works, but could use a cleanup pass at some point
+- No database — for single-user demo
